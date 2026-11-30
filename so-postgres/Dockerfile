@@ -5,7 +5,10 @@ LABEL maintainer="Security Onion Solutions, LLC"
 LABEL description="PostgreSQL running in Docker container for use with Security Onion"
 
 # Set PostgreSQL specific environment variables
-ENV ENTRYPOINT_COMMIT=4f9ced003ba58a854656ba150d146243d27ae3ac \
+# Reminder: Update the commit hash whenever the PostgreSQL version is upgraded.
+ENV PG_MAJOR=17 \
+    PG_VERSION=17.12 \
+    ENTRYPOINT_COMMIT=4f9ced003ba58a854656ba150d146243d27ae3ac \
     PGDATA=/var/lib/postgresql/data \
     PATH=/usr/pgsql-17/bin:$PATH \
     LANG=en_US.utf8
