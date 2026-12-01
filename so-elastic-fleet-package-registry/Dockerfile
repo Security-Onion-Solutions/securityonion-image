@@ -56,13 +56,11 @@ RUN groupadd -g ${GID} ${USERNAME} && \
 
 COPY --from=jq_stage /compatible-packages.txt /compatible-packages.txt
 
-# Remove unsupported packages
 COPY scripts /scripts
 COPY versions /versions
 # Keep copy of integrations listed in ./versions/$VERSION. Helps avoid issues during the ES upgrade process.
 # In the future this will also allow for downgrading integration versions.
 RUN bash /scripts/maintained-versions.sh && \
-    bash /scripts/unsupported-integrations.sh && \
     bash /scripts/latest-compatible.sh /compatible-packages.txt && \
     mv /packages/saved-packages/* /packages/package-storage/ && \
     rm -rf /scripts /packages/saved-packages
@@ -75,19 +73,22 @@ USER root
 
 # Keeping the latest version of each integration as-is by default (unless STRIP_ALL_SCREENSHOTS is set to true via build arg). Screenshots intact / signature valid.
 
-# Remove package screenshots and associated entries in package manifests, invalidating package signature.
-# Retained older versions remain "installable", in case of failed integration upgrade; rollback can happen automatically
+# prepare-packages.py removes unsupported package archives first, then OTel-only package archives,
+# then removes package screenshots and associated entries in package manifests, invalidating package
+# signature. Retained older versions remain "installable", in case of failed integration upgrade;
+# rollback can happen automatically
 COPY --from=package_storage_stage /packages/package-storage /packages/package-storage
 COPY --from=package_storage_stage /compatible-packages.txt /compatible-packages.txt
 COPY --from=package_storage_stage /versions /versions
-COPY scripts/strip-integration-screenshots.py /scripts/strip-integration-screenshots.py
-COPY scripts/strip-integration-screenshots_test.py /tests/
+COPY scripts/prepare-packages.py /scripts/prepare-packages.py
+COPY scripts/unsupported-integrations.txt /scripts/unsupported-integrations.txt
+COPY scripts/prepare-packages_test.py /tests/
 
 RUN dnf install -y python3 python3-pip && \
-    python3 -m pip install --no-cache-dir flake8 pytest pytest-cov && \
+    python3 -m pip install --no-cache-dir PyYAML flake8 pytest pytest-cov && \
     flake8 /scripts /tests --show-source --max-complexity=12 --doctests --max-line-length=200 --statistics && \
-    STRIP_ALL_SCREENSHOTS= SCREENSHOT_SCRIPT=/scripts/strip-integration-screenshots.py PYTHONPATH=/scripts pytest /tests/strip-integration-screenshots_test.py --cov=/scripts --doctest-modules --cov-report=term --cov-fail-under=100 && \
-    STRIP_ALL_SCREENSHOTS=${STRIP_ALL_SCREENSHOTS} python3 /scripts/strip-integration-screenshots.py && \
+    STRIP_ALL_SCREENSHOTS= pytest /tests/prepare-packages_test.py --cov=/scripts --doctest-modules --cov-report=term --cov-fail-under=100 && \
+    STRIP_ALL_SCREENSHOTS=${STRIP_ALL_SCREENSHOTS} python3 /scripts/prepare-packages.py /packages/package-storage && \
     dnf clean all && \
     rm -rf /scripts /tests /compatible-packages.txt /versions /root/.cache /var/cache/dnf
 
