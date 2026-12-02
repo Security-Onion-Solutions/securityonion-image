@@ -4,7 +4,7 @@
 
 ARG PY_BASE
 ARG STRELKA_REPO=https://github.com/defensivedepth/strelka
-ARG STRELKA_REF=python-3.14
+ARG STRELKA_REF=python-3.14-v2
 ARG YARA_VERSION=4.5.4
 ARG EXIFTOOL_VERSION=12.60
 ARG SEVENZ_VERSION=26.00
@@ -49,9 +49,15 @@ RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked \
     ln -s /usr/bin/python3.14 /usr/local/bin/python3 && \
     ln -s /usr/bin/python3.14 /usr/local/bin/python
 
+# Isolated venv keeps poetry's deps out of strelka's.
+ARG POETRY_VERSION=2.5.1
+ENV PATH="/opt/poetry-bin:${PATH}"
 RUN --mount=type=cache,target=/root/.cache/pip \
     python3.14 -m pip install --upgrade pip && \
-    pip3.14 install setuptools wheel poetry
+    pip3.14 install setuptools wheel && \
+    python3.14 -m venv /opt/poetry && \
+    /opt/poetry/bin/pip install "poetry==${POETRY_VERSION}" && \
+    mkdir /opt/poetry-bin && ln -s /opt/poetry/bin/poetry /opt/poetry-bin/poetry
 
 # antiword, exiftool, 7zz, YARA, yara-python (linked dynamically against libyara).
 RUN set -eu; \
@@ -139,8 +145,6 @@ RUN cp -r /tmp/strelka-source/configs/python/backend/. /etc/strelka/ && \
 RUN find /usr/local -name '__pycache__' -type d -prune -exec rm -rf {} + && \
     find /usr/local -name '*.pyc' -delete && \
     rm -rf /usr/local/include /usr/local/share/doc /usr/local/share/man \
-           /usr/local/lib*/python3.14/site-packages/poetry* \
-           /usr/local/lib*/python3.14/site-packages/poetry_core* \
            /usr/local/src/*/.git /usr/local/src/*/samples
 
 # ---- runtime ---------------------------------------------------------------
