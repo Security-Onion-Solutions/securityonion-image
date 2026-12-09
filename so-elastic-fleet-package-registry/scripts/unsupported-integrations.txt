@@ -6,7 +6,7 @@ hpe_aruba_cx
 zeek
 suricata
 dga
-openai
+beat
 
 # Glob patterns matched against full filenames (zip and sig)
 # Removes pre-release and internal-only endpoint build variants.
