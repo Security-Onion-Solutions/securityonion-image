@@ -124,8 +124,11 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip3.14 install --no-build-isolation --no-binary=opencv-python-headless \
         "opencv-python-headless==4.12.0.88"
 
+# Temporary override matching upstream target/strelka#608 for OpenSSL 3.5.10 compatibility.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    poetry install --only main --no-root
+    poetry install --only main --no-root && \
+    pip3.14 install --no-deps --force-reinstall \
+        "oscrypto @ git+https://github.com/wbond/oscrypto.git@1547f535001ba568b239b8797465536759c742a3"
 
 RUN cp -r /tmp/strelka-source/src/python/. /strelka/ && \
     python3.14 setup.py -q build && \
