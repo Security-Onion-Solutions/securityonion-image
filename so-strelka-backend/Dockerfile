@@ -118,7 +118,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 # numpy is pinned to opencv 4.12.0.88's required <2.3; poetry install will
 # later upgrade it to ^2.4 — safe because numpy 2.x has a stable C ABI.
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip3.14 install "numpy<2.3" scikit-build ninja && \
+    pip3.14 install "numpy<2.3" "scikit-build<1" ninja && \
     CMAKE_ARGS="-DWITH_FFMPEG=OFF -DWITH_GSTREAMER=OFF -DWITH_1394=OFF -DWITH_OPENCL=OFF" \
     ENABLE_HEADLESS=1 \
     pip3.14 install --no-build-isolation --no-binary=opencv-python-headless \
