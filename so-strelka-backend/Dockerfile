@@ -3,8 +3,8 @@
 # Source is fetched from a public git repo at build time.
 
 ARG PY_BASE
-ARG STRELKA_REPO=https://github.com/defensivedepth/strelka
-ARG STRELKA_REF=python-3.14-v2
+ARG STRELKA_REPO=https://github.com/Security-Onion-Solutions/strelka
+ARG STRELKA_REF=4/dev
 ARG YARA_VERSION=4.5.4
 ARG EXIFTOOL_VERSION=12.60
 ARG SEVENZ_VERSION=26.00
