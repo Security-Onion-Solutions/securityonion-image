@@ -28,21 +28,11 @@ RUN dnf -y install dnf-plugins-core && \
     pip3 install GitPython semantic-version requests && \
     dnf -y erase epel-release && dnf clean all && rm -rf /var/cache/dnf
 
-RUN mkdir /opensslbuild
-WORKDIR /opensslbuild
-RUN wget https://www.openssl.org/source/old/3.0/openssl-3.0.1.tar.gz && tar zxvf openssl-3.0.1.tar.gz
-
-WORKDIR /opensslbuild/openssl-3.0.1
-RUN dnf -y install perl && \
-    ./Configure --prefix=/usr/local/ssl --openssldir=/usr/local/ssl enable-fips && \
-    time make -j4 && \
-    time make install && \
-    /usr/local/ssl/bin/openssl fipsinstall -out /usr/local/ssl/fipsmodule.cnf -module /usr/local/ssl/lib64/ossl-modules/fips.so
-
 WORKDIR /
 
 ENV ZEEKVER=8.0.12
 ARG BUILD_TYPE=Release
+ARG MAKE_JOBS=4
 
 RUN mkdir /zeekbuild
 
@@ -50,8 +40,8 @@ WORKDIR /zeekbuild
 
 RUN wget https://download.zeek.org/zeek-$ZEEKVER.tar.gz && tar zxvf zeek-$ZEEKVER.tar.gz
 RUN cd zeek-$ZEEKVER && \
-    ./configure --prefix=/opt/zeek --spooldir=/nsm/zeek/spool --logdir=/nsm/zeek/logs --enable-jemalloc --build-type=$BUILD_TYPE --with-openssl=/usr/local/ssl && \
-    time make -j4 && time make install
+    ./configure --prefix=/opt/zeek --spooldir=/nsm/zeek/spool --logdir=/nsm/zeek/logs --enable-jemalloc --build-type=$BUILD_TYPE && \
+    time make -j${MAKE_JOBS} && time make install
 RUN /opt/zeek/bin/zkg install --force ja3 && \
     /opt/zeek/bin/zkg install --force zeek/foxio/ja4 && \
     /opt/zeek/bin/zkg install --force hassh && \
@@ -85,8 +75,7 @@ RUN /bin/python3 /opt/zeek/share/zeek/site/oui-logging/oui.py /opt/zeek/share/ze
 RUN groupadd --gid 937 zeek  && \
     adduser --uid 937 --gid 937 --home-dir /opt/zeek --no-create-home zeek && \
     chown -R 937:937 /opt/zeek && \
-    chown -R 937:937 /nsm/zeek && \
-    chown -R 937:937 /usr/local/ssl
+    chown -R 937:937 /nsm/zeek
 
 FROM ${SO_BASE}
 
@@ -109,13 +98,17 @@ RUN dnf -y install https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.n
 
 COPY --from=builder /nsm/zeek /nsm/zeek
 COPY --from=builder /opt/zeek /opt/zeek
-COPY --from=builder /usr/local/ssl/ /usr/local/ssl
 COPY --from=builder /usr/bin/git /usr/bin/git
 COPY --from=builder /usr/libexec/git-core /usr/libexec/git-core
+
+COPY files/zeek-nonfips.cnf /etc/pki/tls/openssl.d/zeek-nonfips.cnf
 
 # Copy over the entry script.
 COPY files/zeek.sh /usr/local/sbin/zeek.sh
 RUN chmod +x /usr/local/sbin/zeek.sh && rpm -i https://github.com/axellioinc/fx-libpcap/releases/download/px4_1.9.1-4/fx-libpcap-1.9.1-4.el9.x86_64.rpm && rm -rf /opt/zeek/share/btest/data/pcaps/*
+
+# Verify Zeek runs against the base image OpenSSL under RHEL FIPS enforcement without digest aborts
+RUN OPENSSL_FORCE_FIPS_MODE=1 /opt/zeek/bin/zeek -e 'print md5_hash("test"), sha1_hash("test"), sha256_hash("test");'
 
 HEALTHCHECK --interval=10m --timeout=2m CMD runuser -u zeek -- /opt/zeek/bin/zeekctl status || (kill -s 15 -1 && (sleep 30; kill -s 9 -1))
 

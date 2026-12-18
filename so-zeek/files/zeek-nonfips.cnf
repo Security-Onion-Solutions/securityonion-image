@@ -1,0 +1,7 @@
+# Zeek requires non-FIPS digests (e.g. MD5 for files.log, JA3, HASSH) and PQC
+# OIDs from the default provider even when running on a FIPS-enabled host.
+[openssl_init]
+alg_section = zeek_alg_sect
+
+[zeek_alg_sect]
+default_properties = -fips
