@@ -4,7 +4,7 @@
 
 ARG MSITOOLS_VERSION=v0.103
 
-FROM ghcr.io/security-onion-solutions/alpine:3.24.4 AS msibuilder
+FROM ghcr.io/security-onion-solutions/alpine:3.25.1 AS msibuilder
 
 # Re-declare ARG to make it available in this stage
 ARG MSITOOLS_VERSION

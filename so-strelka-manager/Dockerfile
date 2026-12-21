@@ -7,7 +7,7 @@ RUN CGO_ENABLED=0 go install github.com/target/strelka/src/go/cmd/strelka-manage
     CGO_ENABLED=1 go install -tags dynamic github.com/target/strelka/src/go/cmd/strelka-frontend@$STRELKA_RELEASE_VERSION
 
 
-FROM ghcr.io/security-onion-solutions/alpine:3.24.4
+FROM ghcr.io/security-onion-solutions/alpine:3.25.1
 LABEL maintainer="Security Onion Solutions, LLC"
 
 COPY --from=build /go/bin/strelka-manager /usr/local/bin/
