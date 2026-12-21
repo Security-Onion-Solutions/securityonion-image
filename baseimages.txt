@@ -1,4 +1,4 @@
-alpine:3.24.4
+alpine:3.25.1
 apache/kafka:4.4.0
 golang:1.27.4
 golang:1.27.4-alpine
