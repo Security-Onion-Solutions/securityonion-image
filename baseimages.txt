@@ -2,7 +2,6 @@ alpine:3.25.1
 apache/kafka:4.4.0
 golang:1.27.4
 golang:1.27.4-alpine
-influxdb:2.10.1
 nginx:1.31.10-alpine-slim
 node:26.13.1-alpine
 oraclelinux:9
